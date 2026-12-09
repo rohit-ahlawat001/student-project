@@ -6,6 +6,16 @@ from datetime import date, datetime
 from typing import Optional
 from fastapi import FastAPI
 from pydantic import BaseModel, Field, EmailStr
+import smtplib
+from email.message import EmailMessage
+from dotenv import load_dotenv
+
+load_dotenv()  # Load environment variables from .env file
+
+RECEPIENT_EMAIL = "rohit.admtechnologies@gmail.com"
+
+
+
 app = FastAPI()
 
 # Enable CORS for Angular frontend compatibility
@@ -107,7 +117,7 @@ class CreateStudent(BaseModel):
     is_fee_fully_paid: bool = False
 
 
-@app.post("/create_student")
+@app.post("/add_student_fee")
 def student_create(student: CreateStudent):
     students_db = load_student_data()
 
