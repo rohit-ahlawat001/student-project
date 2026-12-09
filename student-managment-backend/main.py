@@ -199,3 +199,13 @@ def adminProfile():
             raise HTTPException(status_code=404, detail="No admin data found")
         # Assuming only one admin user for simplicity
         return admin_profiles[0]    
+
+def send_email(subject: str, body: str, to_email: str):
+    sender_email = os.environ.get("SMTP_EMAIL"M "").strip()
+    sender_password = os.environ.get("SMTP_PASSWORD").strip()
+
+    if not sender_email or not sender_password:
+        raise ValueError("SMTP_EMAIL and SMTP_PASSWORD must be set in the environment variables.")
+    
+    lines=[]
+    

@@ -130,5 +130,16 @@
         "pending_fee_amount": 35000.0,
         "next_fee_date": "2026-11-11",
         "is_fee_fully_paid": false
+    },
+    {
+        "id": 21,
+        "name": "Rohit Kumar",
+        "course": "BCA",
+        "semester": 1,
+        "fee_paid_amount": 2000.0,
+        "fee_paid_date": "2026-12-10T00:00:00",
+        "pending_fee_amount": 7000.0,
+        "next_fee_date": "2026-12-17",
+        "is_fee_fully_paid": false
     }
 ]
