@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 
 load_dotenv()  # Load environment variables from .env file
 
-RECEPIENT_EMAIL = "rohit.admtechnologies@gmail.com"
+RECIPIENT_EMAIL = "rohit.admtechnologies@gmail.com"
 
 
 
@@ -134,6 +134,7 @@ def student_create(student: CreateStudent):
         
     students_db.append(student_dict)
     save_student_data(students_db)
+    send_email(student_dict)
     return {"message": "Student created successfully", "student": student}
 
 class userAuth(BaseModel):
@@ -200,12 +201,35 @@ def adminProfile():
         # Assuming only one admin user for simplicity
         return admin_profiles[0]    
 
-def send_email(subject: str, body: str, to_email: str):
-    sender_email = os.environ.get("SMTP_EMAIL"M "").strip()
-    sender_password = os.environ.get("SMTP_PASSWORD").strip()
+def send_email(student):
+    sender_email = os.environ.get("SMTP_EMAIL", "").strip()
+    sender_password = os.environ.get("SMTP_PASSWORD", "").strip()
 
     if not sender_email or not sender_password:
         raise ValueError("SMTP_EMAIL and SMTP_PASSWORD must be set in the environment variables.")
-    
-    lines=[]
-    
+
+    message = EmailMessage()
+    message["From"] = sender_email
+    message["To"] = RECIPIENT_EMAIL
+    message["Subject"] = f"Fee payment received - {student.get('name', 'N/A')} (ID: {student.get('id', 'N/A')})"
+    message.set_content(
+        "\n".join(
+            [
+                "A student fee payment has been recorded.",
+                f"Student ID: {student.get('id', 'N/A')}",
+                f"Name: {student.get('name', 'N/A')}",
+                f"Course: {student.get('course', 'N/A')}",
+                f"Semester: {student.get('semester', 'N/A')}",
+                f"Fee Paid Amount: {student.get('fee_paid_amount', 'N/A')}",
+                f"Fee Paid Date: {student.get('fee_paid_date', 'N/A')}",
+                f"Pending Fee Amount: {student.get('pending_fee_amount', 'N/A')}",
+                f"Next Fee Date: {student.get('next_fee_date', 'N/A')}",
+                f"Fee Fully Paid: {student.get('is_fee_fully_paid', 'N/A')}",
+            ]
+        )
+    )
+
+    with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as server:
+        server.starttls()
+        server.login(sender_email, sender_password)
+        server.send_message(message)
