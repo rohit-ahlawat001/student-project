@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 
 load_dotenv()  # Load environment variables from .env file
 
-RECIPIENT_EMAIL = "rohit.admtechnologies@gmail.com"
+RECIPIENT_EMAIL = "rohitahlawt160@gmail.com"
 
 
 
