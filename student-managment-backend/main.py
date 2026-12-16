@@ -65,6 +65,19 @@ def getStudents():
     students_db = load_student_data()
     return students_db
 
+@app.get("/student_filter")
+def filterStudents(name: Optional[str] = None, course: Optional[str] = None, semester: Optional[int] = None):
+    students_db = load_student_data()
+    filtered_students = students_db
+
+    if name:
+        filtered_students = [student for student in filtered_students if name.lower() in student["name"].lower()]
+    if course:
+        filtered_students = [student for student in filtered_students if course.lower() in student["course"].lower()]
+    if semester is not None:
+        filtered_students = [student for student in filtered_students if student["semester"] == semester]
+
+    return filtered_students
 
 # 2. View Single Student Endpoint
 @app.get("/student-view/{student_id}")
