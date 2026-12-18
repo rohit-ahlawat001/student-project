@@ -1,0 +1,251 @@
+PROJECT HANDOFF: CAMPIFY STUDENT MANAGEMENT SYSTEM
+==================================================
+
+PROJECT IDENTITY
+----------------
+Project name: Campify Student Management System
+Repository folder: student-managment
+Purpose: A small web application for administrators to manage student records,
+track fee payments, review upcoming or overdue fees, and view dashboard totals.
+
+This file is a project brief and technical handoff. It describes the current
+implementation; it is not a claim that the app is production-ready.
+
+
+PRODUCT FEATURES
+----------------
+Administrator account:
+- Sign up with first name, last name, email, phone number, and password.
+- Sign in with email and password.
+- View the administrator profile and log out.
+
+Student management:
+- View the student directory.
+- Filter students by name, course, and semester.
+- Open a student's details.
+- Delete a student after confirmation.
+- Add a student fee record.
+
+Dashboard:
+- Show total students, fees collected, and pending fees.
+- Show course distribution.
+- Show recent pending fee records with due dates and status.
+- The fee-alert card includes a "View all" action to open the student directory.
+
+Fee notification:
+- Adding a fee record attempts to send an email notification to the configured
+  administrator recipient using Gmail SMTP.
+
+
+TECHNOLOGY
+----------
+Frontend:
+- Angular 20, TypeScript, SCSS, Angular Router, Reactive Forms, and Bootstrap.
+- Angular CLI application with server-side rendering configuration.
+- Uses Angular's HttpClient to call the backend.
+
+Backend:
+- Python and FastAPI.
+- Pydantic request validation.
+- JSON files for persistence; no database is configured.
+- Python standard-library smtplib for fee notification email.
+
+
+SOURCE LAYOUT
+-------------
+student-managment-backend/
+  main.py                 FastAPI application, validation, JSON persistence,
+                          admin endpoints, and email notification.
+  student_data.json       Student and fee records.
+  dashboard_data.json     Dashboard totals, course breakdown, and recent fees.
+  admin_data.json         Registered administrator records.
+  .env                    Local SMTP settings; create locally and do not commit.
+
+student-managment-frontend/
+  angular.json            Angular build, serve, assets, and test configuration.
+  package.json            Frontend dependencies and npm scripts.
+  src/index.html          Browser document entry point and Campify page metadata.
+  src/main.ts             Bootstraps the Angular application.
+  src/app/app.html        Root layout, sidebar visibility, and router outlet.
+  src/app/app.config.ts   Router, HTTP client, and application providers.
+  src/app/app.routes.ts   Application routes and route guards.
+  src/app/auth/           Client-side auth state and route guards.
+  src/app/pages/
+    login-flow/           Admin sign-in and sign-up.
+    students-list/        Student directory, details, dashboard, and sidebar.
+    add-student-fee/      Student fee entry form.
+    profile/              Administrator profile page.
+  src/assets/             Frontend static assets.
+
+Root documentation and submitted materials:
+  README.md               Setup, API summary, email notes, and known limitations.
+  projectfile.txt         This project handoff.
+  Software Engineering File MCA III SEM 2026.pdf
+  project-report.pdf
+
+
+INDEX PAGE AND APPLICATION ENTRY
+---------------------------------
+The frontend index page is student-managment-frontend/src/index.html. It sets
+the document language to English, page title to "Campify", the root base URL,
+responsive viewport metadata, and the favicon. Its <app-root> element is the
+mount point for Angular; it does not contain the dashboard or login page itself.
+
+Angular starts in src/main.ts, which bootstraps the root App component with
+app.config.ts. The root app template provides the sidebar and router outlet;
+app.routes.ts selects the page component. There is no separate home page route:
+the wildcard route redirects unknown paths (including /) to /login. If a user
+is already authenticated, the guest guard redirects /login to /dashboard.
+
+
+FRONTEND ROUTES
+---------------
+/login           Sign-in and sign-up; guest-only.
+/dashboard       Student and fee analytics; requires the client auth guard.
+/student-list    Student directory; requires the client auth guard.
+/student-details Student detail page; requires the client auth guard.
+/add-student     Fee record form; requires the client auth guard.
+/profile         Administrator profile; requires the client auth guard.
+
+Unknown routes redirect to /login. The sidebar is shown for client-authenticated
+sessions. The dashboard "View all" button navigates to /student-list.
+
+
+BACKEND API
+-----------
+Base URL used by the current frontend: http://127.0.0.1:8000
+
+Method  Path                         Purpose
+------  ---------------------------  -----------------------------------------
+GET     /students_list              Return all student records.
+GET     /student_filter             Filter by optional name, course, semester.
+GET     /student-view/{student_id}  Return one student or HTTP 404.
+DELETE  /students_delete/{id}       Delete a student or HTTP 404.
+GET     /student_dashboard          Return dashboard_data.json.
+POST    /add_student_fee            Validate and save a student fee record,
+                                    then attempt to send an email notification.
+POST    /aadmin_Create              Register an admin (path has a legacy typo).
+POST    /login                      Check supplied admin email and password.
+GET     /admin_profile              Return the first saved admin profile.
+
+Student fee fields used by the backend:
+- id: generated by the backend.
+- name: required string, minimum length 2.
+- course: required string.
+- semester: required integer greater than zero.
+- fee_paid_amount: non-negative number.
+- fee_paid_date: datetime.
+- pending_fee_amount: non-negative number; defaults to zero.
+- next_fee_date: optional date.
+- is_fee_fully_paid: boolean; defaults to false.
+
+Administrator fields:
+- firstName, lastName, phone, email, password.
+- Phone validation requires 10 digits; email is validated; password minimum
+  length is 6 characters.
+
+
+LOCAL DEVELOPMENT
+-----------------
+Requirements:
+- Python with pip.
+- Node.js compatible with Angular 20 and npm.
+- Gmail SMTP App Password only if testing fee notification email.
+
+Backend (Windows PowerShell):
+  cd student-managment-backend
+  python -m venv .venv
+  .\.venv\Scripts\Activate.ps1
+  pip install fastapi uvicorn "pydantic[email]" python-dotenv
+
+Create student-managment-backend/.env locally:
+  SMTP_EMAIL=your-sender@gmail.com
+  SMTP_PASSWORD=your-gmail-app-password
+
+Start the backend from the backend directory:
+  uvicorn main:app --reload
+
+API root: http://127.0.0.1:8000
+Interactive API documentation: http://127.0.0.1:8000/docs
+
+Run the frontend in another PowerShell window:
+  cd student-managment-frontend
+  npm install
+  npm start
+
+Frontend URL: http://localhost:4200
+
+The backend uses relative JSON filenames. Always start Uvicorn from the
+student-managment-backend directory so it reads and writes the expected files.
+The frontend API URLs are currently hard-coded to 127.0.0.1:8000; update them
+or centralize them in environment configuration when changing deployment
+environments.
+
+Frontend commands from student-managment-frontend:
+  npm run build
+  npm test
+
+
+DATA FLOW AND IMPORTANT BEHAVIOR
+-------------------------------
+- The student directory reads and modifies student_data.json through the API.
+- The dashboard endpoint reads dashboard_data.json directly. The add and delete
+  endpoints do not recalculate this dashboard file, so dashboard totals and
+  recent fee rows can become stale relative to student_data.json.
+- The backend saves a new student record before sending the email. If SMTP
+  fails, the API can report an error even though the record is already saved.
+  Check student_data.json before retrying to avoid duplicate records.
+- Fee notifications go to the recipient configured in backend main.py; there
+  is no student email field in the current student model.
+- The current dashboard card displays initials, course/semester badges,
+  formatted pending fees, due dates, and a status derived from the due date.
+- The sidebar wordmark is rendered as styled text and a CSS mark, rather than
+  relying on the logo image URL.
+
+
+SECURITY AND PRODUCTION LIMITATIONS
+-----------------------------------
+- Admin passwords are currently stored and compared as plain text in
+  admin_data.json. Do not use this authentication implementation for a public
+  or production service; use password hashing and a secure session/token flow.
+- Frontend route guards use client-side localStorage state. They improve the
+  user experience but do not protect backend API endpoints.
+- CORS currently allows all origins. Restrict it to trusted origins before
+  deployment.
+- SMTP settings must remain in a private local .env file or a secrets manager.
+  Never place real passwords or app passwords in source control.
+- The configured email recipient is a source-code constant; move it to
+  environment configuration before deployment.
+- JSON files are not suitable for concurrent writes or larger deployments.
+  Replace them with a database and transactional operations for production.
+- Email is synchronous with the create request. Consider a background job or
+  reliable mail queue and make save/email status explicit.
+- The application has no stored total course fee, so it cannot validate that
+  paid and pending amounts sum to a course's full fee.
+
+
+TESTING AND HANDOFF NOTES
+-------------------------
+- Frontend scripts include npm run build and npm test.
+- Backend can be syntax-checked from the backend directory with:
+    python -m py_compile main.py
+- The current dashboard spec file should be checked before relying on the test
+  suite: it imports StudentDashboard, while the component source exports
+  StudentDashboardComponent.
+- No production deployment configuration or automated end-to-end test setup is
+  documented in the repository.
+
+Suggested next steps for a production version:
+1. Replace JSON persistence with a relational database and migrations.
+2. Hash passwords and protect backend endpoints with real authentication.
+3. Configure CORS and API base URLs per environment.
+4. Derive dashboard data from the same source of truth as student records.
+5. Separate email delivery from record creation and add tests for the failure
+   path.
+6. Add focused backend and frontend tests, then run builds and the full suites.
+
+
+SECRETS AND PERSONAL DATA
+-------------------------
+This handoff intentionally contains no real account passwords, SMTP secrets,
+admin records, or student records. Keep local data and .env files private.
