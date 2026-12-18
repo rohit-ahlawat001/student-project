@@ -1,5 +1,6 @@
 import json
 import os
+from html import escape
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from datetime import date, datetime
@@ -225,21 +226,77 @@ def send_email(student):
     message["From"] = sender_email
     message["To"] = RECIPIENT_EMAIL
     message["Subject"] = f"Fee payment received - {student.get('name', 'N/A')} (ID: {student.get('id', 'N/A')})"
+    student_details = {
+        key: escape(str(student.get(key) if student.get(key) is not None else "N/A"))
+        for key in (
+            "id",
+            "name",
+            "course",
+            "semester",
+            "fee_paid_amount",
+            "fee_paid_date",
+            "pending_fee_amount",
+            "next_fee_date",
+        )
+    }
+    fee_paid = student.get("is_fee_fully_paid", False)
+    payment_status = "Fully paid" if fee_paid else "Payment recorded"
+    student_name = student_details["name"]
+
     message.set_content(
         "\n".join(
             [
                 "A student fee payment has been recorded.",
+                f"Student: {student.get('name', 'N/A')}",
                 f"Student ID: {student.get('id', 'N/A')}",
-                f"Name: {student.get('name', 'N/A')}",
                 f"Course: {student.get('course', 'N/A')}",
                 f"Semester: {student.get('semester', 'N/A')}",
-                f"Fee Paid Amount: {student.get('fee_paid_amount', 'N/A')}",
-                f"Fee Paid Date: {student.get('fee_paid_date', 'N/A')}",
-                f"Pending Fee Amount: {student.get('pending_fee_amount', 'N/A')}",
-                f"Next Fee Date: {student.get('next_fee_date', 'N/A')}",
-                f"Fee Fully Paid: {student.get('is_fee_fully_paid', 'N/A')}",
+                f"Fee paid: {student.get('fee_paid_amount', 'N/A')}",
+                f"Payment date: {student.get('fee_paid_date', 'N/A')}",
+                f"Pending fee: {student.get('pending_fee_amount', 'N/A')}",
+                f"Next fee date: {student.get('next_fee_date', 'N/A')}",
+                f"Status: {payment_status}",
             ]
         )
+    )
+    message.add_alternative(
+        f"""\
+<!DOCTYPE html>
+<html lang="en">
+  <body style="margin:0; padding:24px 12px; background-color:#f3f5f9; font-family:Arial, Helvetica, sans-serif; color:#1f2937;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px; margin:0 auto; background-color:#ffffff; border:1px solid #e5e7eb; border-radius:12px; overflow:hidden;">
+      <tr>
+        <td style="padding:28px 32px; background-color:#173b70; color:#ffffff;">
+          <p style="margin:0 0 8px; font-size:12px; letter-spacing:1px; text-transform:uppercase; color:#c7d8f3;">Student fee update</p>
+          <h1 style="margin:0; font-size:24px; line-height:1.3;">Payment received</h1>
+          <p style="margin:8px 0 0; font-size:14px; color:#e4ecf8;">A fee payment has been recorded for {student_name}.</p>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:24px 32px 8px;">
+          <p style="display:inline-block; margin:0; padding:7px 12px; border-radius:20px; background-color:#e8f5ee; color:#18794e; font-size:13px; font-weight:bold;">{escape(payment_status)}</p>
+          <h2 style="margin:22px 0 12px; font-size:17px;">Payment details</h2>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse; font-size:14px;">
+            <tr><td style="padding:11px 0; color:#6b7280; border-bottom:1px solid #edf0f4;">Student ID</td><td style="padding:11px 0; text-align:right; font-weight:bold; border-bottom:1px solid #edf0f4;">{student_details["id"]}</td></tr>
+            <tr><td style="padding:11px 0; color:#6b7280; border-bottom:1px solid #edf0f4;">Course</td><td style="padding:11px 0; text-align:right; font-weight:bold; border-bottom:1px solid #edf0f4;">{student_details["course"]}</td></tr>
+            <tr><td style="padding:11px 0; color:#6b7280; border-bottom:1px solid #edf0f4;">Semester</td><td style="padding:11px 0; text-align:right; font-weight:bold; border-bottom:1px solid #edf0f4;">{student_details["semester"]}</td></tr>
+            <tr><td style="padding:11px 0; color:#6b7280; border-bottom:1px solid #edf0f4;">Fee paid</td><td style="padding:11px 0; text-align:right; font-size:17px; font-weight:bold; color:#21bb86; border-bottom:1px solid #edf0f4;">{student_details["fee_paid_amount"]}</td></tr>
+            <tr><td style="padding:11px 0; color:#6b7280; border-bottom:1px solid #edf0f4;">Payment date</td><td style="padding:11px 0; text-align:right; font-weight:bold; border-bottom:1px solid #edf0f4;">{student_details["fee_paid_date"]}</td></tr>
+            <tr><td style="padding:11px 0; color:#6b7280; border-bottom:1px solid #edf0f4;">Pending fee</td><td style="color: #dc3545; padding:11px 0; text-align:right; font-weight:bold; border-bottom:1px solid #edf0f4;">{student_details["pending_fee_amount"]}</td></tr>
+            <tr><td style="padding:11px 0; color:#6b7280;">Next fee date</td><td style="padding:11px 0; text-align:right; font-weight:bold;">{student_details["next_fee_date"]}</td></tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:20px 32px 26px; color:#6b7280; font-size:12px; line-height:1.5;">
+          This is an automated confirmation of a student fee payment.
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
+""",
+        subtype="html",
     )
 
     with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as server:
