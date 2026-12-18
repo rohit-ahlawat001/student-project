@@ -14,7 +14,7 @@
     "id": 2,
     "name": "Shivam ",
     "course": "MCA",
-    "semester": 1,
+    "semester": 3,
     "fee_paid_amount": 3000.0,
     "fee_paid_date": "2026-08-05T00:00:00",
     "pending_fee_amount": 14998.0,
@@ -23,13 +23,35 @@
   },
   {
     "id": 3,
-    "name": "Mannat",
+    "name": "Mantsha",
     "course": "MCA",
-    "semester": 4,
+    "semester": 3,
     "fee_paid_amount": 8000.0,
     "fee_paid_date": "2026-09-27T00:00:00",
     "pending_fee_amount": 25000.0,
     "next_fee_date": "2026-11-24",
+    "is_fee_fully_paid": false
+  },
+  {
+    "id": 4,
+    "name": "Tejash Chaudhary",
+    "course": "MCA",
+    "semester": 3,
+    "fee_paid_amount": 15000.0,
+    "fee_paid_date": "2026-09-27T00:00:00",
+    "pending_fee_amount": 15000.0,
+    "next_fee_date": "2026-11-24",
+    "is_fee_fully_paid": false
+  },
+  {
+    "id": 5,
+    "name": "Nidhi Kumari",
+    "course": "MCA",
+    "semester": 3,
+    "fee_paid_amount": 25000.0,
+    "fee_paid_date": "2026-09-27T00:00:00",
+    "pending_fee_amount": 25000.0,
+    "next_fee_date": "2026-10-20",
     "is_fee_fully_paid": false
   }
 ]
