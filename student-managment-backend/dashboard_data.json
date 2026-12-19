@@ -5,9 +5,9 @@
   "fully_paid_students": 6,
   "pending_paid_students": 8,
   "course_breakdown": {
-    "MCA": 4,
-    "BCA": 4,
-    "BTech": 4,
+    "MCA": 12,
+    "BCA": 8,
+    "BTech": 6,
     "BBA": 2,
     "MBA": 1
   },
