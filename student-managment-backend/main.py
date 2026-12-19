@@ -1,7 +1,7 @@
 import json
 import os
 from html import escape
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from datetime import date, datetime
 from typing import Optional
@@ -67,16 +67,26 @@ def getStudents():
     return students_db
 
 @app.get("/student_filter")
-def filterStudents(name: Optional[str] = None, course: Optional[str] = None, semester: Optional[int] = None):
-    students_db = load_student_data()
-    filtered_students = students_db
+def filterStudents(
+    student_id: int = Query(..., gt=0),
+    name: str = Query(..., min_length=1),
+    course: str = Query(..., min_length=1),
+    semester: int = Query(..., gt=0),
+):
+    name = name.strip()
+    course = course.strip()
+    if not name or not course:
+        raise HTTPException(status_code=422, detail="Name and course are required")
 
-    if name:
-        filtered_students = [student for student in filtered_students if name.lower() in student["name"].lower()]
-    if course:
-        filtered_students = [student for student in filtered_students if course.lower() in student["course"].lower()]
-    if semester is not None:
-        filtered_students = [student for student in filtered_students if student["semester"] == semester]
+    students_db = load_student_data()
+    filtered_students = [
+        student
+        for student in students_db
+        if student["id"] == student_id
+        and name.lower() in student["name"].lower()
+        and course.lower() in student["course"].lower()
+        and student["semester"] == semester
+    ]
 
     return filtered_students
 
