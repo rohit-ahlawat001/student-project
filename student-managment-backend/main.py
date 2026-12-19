@@ -1,7 +1,7 @@
 import json
 import os
 from html import escape
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from datetime import date, datetime
 from typing import Optional
@@ -62,33 +62,26 @@ def save_json(filename, data):
 
 # 1. Get List of Students Endpoint
 @app.get("/students_list")
-def getStudents():
-    students_db = load_student_data()
-    return students_db
-
-@app.get("/student_filter")
-def filterStudents(
-    student_id: int = Query(..., gt=0),
-    name: str = Query(..., min_length=1),
-    course: str = Query(..., min_length=1),
-    semester: int = Query(..., gt=0),
+def getStudents(
+    student_id: Optional[int] = None,
+    name: Optional[str] = None,
+    course: Optional[str] = None,
+    semester: Optional[int] = None,
 ):
-    name = name.strip()
-    course = course.strip()
-    if not name or not course:
-        raise HTTPException(status_code=422, detail="Name and course are required")
+    students = load_student_data()
 
-    students_db = load_student_data()
-    filtered_students = [
-        student
-        for student in students_db
-        if student["id"] == student_id
-        and name.lower() in student["name"].lower()
-        and course.lower() in student["course"].lower()
-        and student["semester"] == semester
-    ]
+    if student_id is not None:
+        students = [student for student in students if student["id"] == student_id]
+    if name and name.strip():
+        name_filter = name.strip().lower()
+        students = [student for student in students if name_filter in student["name"].lower()]
+    if course and course.strip():
+        course_filter = course.strip().lower()
+        students = [student for student in students if course_filter in student["course"].lower()]
+    if semester is not None:
+        students = [student for student in students if student["semester"] == semester]
 
-    return filtered_students
+    return students
 
 # 2. View Single Student Endpoint
 @app.get("/student-view/{student_id}")
